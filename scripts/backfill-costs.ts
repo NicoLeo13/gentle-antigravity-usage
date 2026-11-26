@@ -25,11 +25,13 @@ import { basename, join, resolve } from "node:path";
 const HOME = process.env.HOME ?? "";
 const DEFAULT_ROOT = join(HOME, ".gentle-shell/agent/sessions");
 
-// Catalog rates (USD per million tokens), mirroring the provider patch.
+// Catalog rates (USD per million tokens), mirroring the provider patch and the
+// `google` entries in models.dev (neon retrieved 2026-11-26).
 const FLASH = { input: 0.75, output: 3.75, cacheRead: 0.075, cacheWrite: 0 };
 const ARGON = { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 0 };
 const CARBON = { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 0 };
 const HYDROGEN = { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 };
+const NEON = { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 };
 const PRO = {
 	input: 2,
 	output: 12,
@@ -45,6 +47,7 @@ function ratesFor(model: string): Rates | undefined {
 	const base = model.replace(/-(low|medium|high|xhigh)$/u, "");
 	if (/^gemini-3\.[678]-flash$/u.test(base)) return FLASH;
 	if (/^gemini-4-hydrogen$/u.test(base)) return HYDROGEN;
+	if (/^gemini-4-neon$/u.test(base)) return NEON;
 	if (/^gemini-4-argon$/u.test(base)) return ARGON;
 	if (/^gemini-4-carbon$/u.test(base)) return CARBON;
 	if (/^(gemini-3\.1-pro|gemini-pro-agent)$/u.test(base)) return PRO;
