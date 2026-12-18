@@ -30,6 +30,7 @@ const DEFAULT_ROOT = join(HOME, ".gentle-shell/agent/sessions");
 const FLASH = { input: 0.75, output: 3.75, cacheRead: 0.075, cacheWrite: 0 };
 const ARGON = { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 0 };
 const CARBON = { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 0 };
+const HELIUM = { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 };
 const HYDROGEN = { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 };
 const NEON = { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 };
 const PRO = {
@@ -43,9 +44,10 @@ const ZERO = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 
 type Rates = { input: number; output: number; cacheRead: number; cacheWrite: number; tiers?: { input: number; output: number; cacheRead: number; cacheWrite: number; inputTokensAbove: number }[] };
 
-function ratesFor(model: string): Rates | undefined {
+export function ratesFor(model: string): Rates | undefined {
 	const base = model.replace(/-(low|medium|high|xhigh)$/u, "");
 	if (/^gemini-3\.[678]-flash$/u.test(base)) return FLASH;
+	if (/^gemini-helium$/u.test(base)) return HELIUM;
 	if (/^gemini-4-hydrogen$/u.test(base)) return HYDROGEN;
 	if (/^gemini-4-neon$/u.test(base)) return NEON;
 	if (/^gemini-4-argon$/u.test(base)) return ARGON;
@@ -75,11 +77,12 @@ function computeCost(usage: { input: number; output: number; cacheRead: number; 
 	return { ...cost, total: cost.input + cost.output + cost.cacheRead + cost.cacheWrite, totalFromProvider: false };
 }
 
-const argv = process.argv.slice(2);
-function option(name: string): string | undefined {
-	const i = argv.indexOf(name);
-	return i >= 0 ? argv[i + 1] : undefined;
-}
+function main() {
+	const argv = process.argv.slice(2);
+	function option(name: string): string | undefined {
+		const i = argv.indexOf(name);
+		return i >= 0 ? argv[i + 1] : undefined;
+	}
 const root = resolve(option("--root") ?? DEFAULT_ROOT);
 const minAge = Number(option("--min-age-seconds") ?? 120) * 1000;
 const openPaths = new Set<string>();
@@ -169,5 +172,10 @@ for (const file of jsonlFiles(root)) {
 	console.log(`BACKFILLED: ${basename(file)} (${priced} messages, backup ${basename(backup)})`);
 }
 
-console.log(`\nDone. ${touchedMessages} messages priced across ${touchedFiles} files.`);
-console.log(`Already priced: ${alreadyPriced}, skipped active: ${skippedActive}, unknown model families: ${skippedUnknown}, unsplittable token counts: ${skippedUnsplittable}`);
+	console.log(`\nDone. ${touchedMessages} messages priced across ${touchedFiles} files.`);
+	console.log(`Already priced: ${alreadyPriced}, skipped active: ${skippedActive}, unknown model families: ${skippedUnknown}, unsplittable token counts: ${skippedUnsplittable}`);
+}
+
+if (import.meta.main) {
+	main();
+}
